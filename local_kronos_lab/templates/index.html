@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kronos Crypto Research Lab</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+    <div class="page-shell">
+        <header class="hero">
+            <div class="hero-copy">
+                <p class="eyebrow">Local Trading Research Desk</p>
+                <h1>Kronos Crypto Research Lab</h1>
+                <p class="hero-text">
+                    把实时行情、Kronos 预测、技术指标和交易前研判放到同一个本地工作台里。
+                    这不是“自动下单面板”，而是更适合你先研究、再决策的研究台。
+                </p>
+            </div>
+            <div class="hero-cards">
+                <div class="mini-card">
+                    <span>实时数据</span>
+                    <strong>Bitget Spot Candles</strong>
+                </div>
+                <div class="mini-card">
+                    <span>预测引擎</span>
+                    <strong>Kronos Foundation Model</strong>
+                </div>
+                <div class="mini-card">
+                    <span>研究方式</span>
+                    <strong>预测 + 指标 + 风险视角</strong>
+                </div>
+            </div>
+        </header>
+
+        <section class="product-strip">
+            <article>
+                <h2>适合的用途</h2>
+                <p>盘前研判、方向过滤、多币种扫描、把预测结果和指标共振放到一个页面里看。</p>
+            </article>
+            <article>
+                <h2>建议的工作流</h2>
+                <p>先看预测区间，再看 RSI / MACD / ATR，最后再决定是否值得交易，而不是先找理由进场。</p>
+            </article>
+            <article>
+                <h2>你可继续扩展</h2>
+                <p>后面很容易继续接告警、回测、订单模拟、甚至实盘执行，但建议先把研究台打磨稳定。</p>
+            </article>
+        </section>
+
+        <main class="workspace">
+            <aside class="panel panel-controls">
+                <div class="panel-title">
+                    <p>Research Inputs</p>
+                    <h2>策略控制台</h2>
+                </div>
+
+                <form id="analysis-form">
+                    <div class="field-grid">
+                        <label class="field">
+                            <span>交易对</span>
+                            <input id="symbol" name="symbol" type="text" value="BTCUSDT" placeholder="例如 BTCUSDT">
+                        </label>
+                        <label class="field">
+                            <span>周期</span>
+                            <select id="granularity" name="granularity">
+                                {% for key, value in granularity_options.items() %}
+                                <option value="{{ key }}">{{ value.label }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                    </div>
+
+                    <div class="field-grid">
+                        <label class="field">
+                            <span>Kronos 模型</span>
+                            <select id="model_name" name="model_name">
+                                {% for key, value in model_configs.items() %}
+                                <option value="{{ key }}">{{ value.label }} · {{ value.params }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                        <label class="field">
+                            <span>研究视角</span>
+                            <select id="focus_mode" name="focus_mode">
+                                {% for key, value in focus_options.items() %}
+                                <option value="{{ key }}">{{ value }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                    </div>
+
+                    <div class="field-grid">
+                        <label class="field">
+                            <span>回看长度</span>
+                            <input id="lookback" name="lookback" type="number" min="64" max="512" value="400">
+                        </label>
+                        <label class="field">
+                            <span>预测长度</span>
+                            <input id="pred_len" name="pred_len" type="number" min="4" max="72" value="24">
+                        </label>
+                    </div>
+
+                    <div class="field-grid">
+                        <label class="field">
+                            <span>Temperature</span>
+                            <input id="temperature" name="temperature" type="number" min="0.2" max="1.8" step="0.1" value="1.0">
+                        </label>
+                        <label class="field">
+                            <span>Top P</span>
+                            <input id="top_p" name="top_p" type="number" min="0.1" max="0.99" step="0.01" value="0.9">
+                        </label>
+                    </div>
+
+                    <label class="field">
+                        <span>采样条数</span>
+                        <input id="sample_count" name="sample_count" type="number" min="1" max="8" value="3">
+                    </label>
+
+                    <label class="field">
+                        <span>你的额外要求</span>
+                        <textarea id="user_note" name="user_note" rows="4" placeholder="例如：我更关心未来 24 小时是否站稳区间上沿，或者想重点看回撤风险。"></textarea>
+                    </label>
+
+                    <div class="indicator-group">
+                        <p class="group-title">输出哪些指标图</p>
+                        <div class="indicator-list">
+                            {% for key, value in indicator_options.items() %}
+                            <label class="check-pill">
+                                <input type="checkbox" name="indicators" value="{{ key }}" {% if key in ['ema20', 'ema50', 'bollinger', 'rsi', 'macd', 'atr'] %}checked{% endif %}>
+                                <span>{{ value }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="button-row">
+                        <button class="primary-btn" type="submit" id="submit-btn">开始分析</button>
+                        <button class="ghost-btn" type="button" id="reset-btn">恢复默认</button>
+                    </div>
+                </form>
+
+                <div id="status-box" class="status-box status-idle">
+                    等待参数输入。建议先从 `BTCUSDT / 1h / Kronos-small / 24` 开始。
+                </div>
+            </aside>
+
+            <section class="panel panel-results">
+                <div class="panel-title">
+                    <p>Research Output</p>
+                    <h2>研究结果面板</h2>
+                </div>
+
+                <div id="meta-line" class="meta-line">尚未发起分析。</div>
+
+                <div id="metrics-grid" class="metrics-grid"></div>
+
+                <section class="insight-block">
+                    <div class="block-head">
+                        <h3>交易前洞察</h3>
+                        <p>我把预测结果和指标做了一个偏研究型的整理，方便你快速判断是否值得继续跟进。</p>
+                    </div>
+                    <ul id="insights-list" class="insights-list"></ul>
+                </section>
+
+                <section class="chart-block">
+                    <div class="block-head">
+                        <h3>价格与预测</h3>
+                        <p>历史 K 线和未来预测在同一张图里，选中的指标会直接叠加上去。</p>
+                    </div>
+                    <div id="price-chart" class="chart-panel"></div>
+                </section>
+
+                <section class="chart-grid">
+                    <article class="chart-block">
+                        <div class="block-head">
+                            <h3>RSI / MACD</h3>
+                            <p>看动能是否支持预测方向，而不是只看涨跌幅。</p>
+                        </div>
+                        <div id="oscillator-chart" class="chart-panel compact"></div>
+                    </article>
+                    <article class="chart-block">
+                        <div class="block-head">
+                            <h3>Volume / ATR</h3>
+                            <p>波动和成交量决定这笔交易值不值得做，以及止损该放多宽。</p>
+                        </div>
+                        <div id="risk-chart" class="chart-panel compact"></div>
+                    </article>
+                </section>
+
+                <section class="forecast-table-block">
+                    <div class="block-head">
+                        <h3>预测预览</h3>
+                        <p>默认展示前 8 根预测 K 线，适合快速检查形态有没有失真。</p>
+                    </div>
+                    <div class="table-shell">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>时间</th>
+                                    <th>Open</th>
+                                    <th>High</th>
+                                    <th>Low</th>
+                                    <th>Close</th>
+                                    <th>Volume</th>
+                                </tr>
+                            </thead>
+                            <tbody id="forecast-table-body">
+                                <tr>
+                                    <td colspan="6" class="empty-cell">暂无结果</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </section>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

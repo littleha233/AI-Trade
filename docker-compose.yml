@@ -1,0 +1,19 @@
+services:
+  kronos-lab:
+    build: .
+    container_name: kronos-lab
+    restart: unless-stopped
+    ports:
+      - "7860:7860"
+    environment:
+      HOST: 0.0.0.0
+      PORT: 7860
+      WORKERS: 1
+      TIMEOUT: 240
+      KRONOS_LAB_USERNAME: "${KRONOS_LAB_USERNAME:-}"
+      KRONOS_LAB_PASSWORD: "${KRONOS_LAB_PASSWORD:-}"
+    volumes:
+      - hf-cache:/root/.cache/huggingface
+
+volumes:
+  hf-cache:

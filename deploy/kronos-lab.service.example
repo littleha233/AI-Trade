@@ -1,0 +1,21 @@
+[Unit]
+Description=Kronos Crypto Research Lab
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/kronos-lab
+Environment=HOST=127.0.0.1
+Environment=PORT=7860
+Environment=WORKERS=1
+Environment=TIMEOUT=240
+# Strongly recommended when exposing through a public URL.
+Environment=KRONOS_LAB_USERNAME=change-me
+Environment=KRONOS_LAB_PASSWORD=change-me
+ExecStart=/opt/kronos-lab/start_server_kronos_lab.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
